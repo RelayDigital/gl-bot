@@ -22,13 +22,13 @@ need() {
 need npx
 need tunnel-client
 printf 'CHECK: GeeLark CLI auth status\n'
-if ! npx -y geelark-cli@1.0.30 auth status >/dev/null; then
-  printf 'ERROR: GeeLark authorization failed. Run "npx -y geelark-cli@1.0.30 config init" locally.\n' >&2
+if ! npx -y geelark-cli@1.0.34 auth status >/dev/null; then
+  printf 'ERROR: GeeLark authorization failed. Run "npx -y geelark-cli@1.0.34 config init" locally.\n' >&2
   exit 77
 fi
 printf 'PASS: local GeeLark auth configured\n'
 printf 'CHECK: GeeLark phone API (read only)\n'
-if ! npx -y geelark-cli@1.0.30 phone list --page 1 --page-size 1 >/dev/null; then
+if ! npx -y geelark-cli@1.0.34 phone list --page 1 --page-size 1 >/dev/null; then
   printf 'ERROR: cloud-phone list failed; check GeeLark API permissions, plan, and network\n' >&2
   exit 75
 fi

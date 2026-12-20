@@ -1,6 +1,6 @@
 # GeeLark MCP for GL Bot
 
-This repository includes a project-scoped Claude Code MCP configuration in `/.mcp.json`. It launches GeeLark's **official** CLI MCP server, pinned to `geelark-cli@1.0.30`.
+This repository includes a project-scoped Claude Code MCP configuration in `/.mcp.json`. It launches GeeLark's **official** CLI MCP server, pinned to `geelark-cli@1.0.34`.
 
 The configuration contains **no secrets**. It is an MCP client setup, not a production deployment or Switchboard backend integration.
 
@@ -11,15 +11,15 @@ The configuration contains **no secrets**. It is an MCP client setup, not a prod
 3. Run this **in a local terminal**:
 
    ```bash
-   npx -y geelark-cli@1.0.30 config init
+   npx -y geelark-cli@1.0.34 config init
    ```
 
    Enter the token only in the local prompt. Do not paste it into chat, commit it, place it in CI logs, or put it in `.mcp.json`.
 4. Verify authentication and list devices (read-only):
 
    ```bash
-   npx -y geelark-cli@1.0.30 auth status
-   npx -y geelark-cli@1.0.30 phone list --page 1 --page-size 10
+   npx -y geelark-cli@1.0.34 auth status
+   npx -y geelark-cli@1.0.34 phone list --page 1 --page-size 10
    ```
 
 5. Pull this PR's branch locally, open the `gl-bot` repository in **Claude Code**, approve its project MCP configuration if prompted, and restart the client if required. Ask Claude to **list GeeLark cloud phones only**. Compare the count with GeeLark's UI. In Claude Code, `/mcp` should show `geelark` connected.
@@ -31,7 +31,7 @@ Codex does not automatically consume Claude's `.mcp.json`. Add the following to 
 ```toml
 [mcp_servers.geelark]
 command = "npx"
-args = ["-y", "geelark-cli@1.0.30", "mcp"]
+args = ["-y", "geelark-cli@1.0.34", "mcp"]
 ```
 
 For Windows, follow the official GeeLark MCP setup guide and use `cmd.exe` as the command wrapper for `npx`.
