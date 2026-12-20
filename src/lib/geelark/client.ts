@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   GeeLarkResponse,
   PhoneListData,
@@ -27,11 +28,11 @@ export class GeeLarkClient {
   private token: string;
 
   constructor(token?: string, baseUrl?: string) {
-    this.token = token || process.env.GEELARK_API_TOKEN || '';
+    this.token = token || process.env.GEELARK_TOKEN || process.env.GEELARK_API_TOKEN || '';
     this.baseUrl = baseUrl || process.env.GEELARK_API_BASE_URL || 'https://openapi.geelark.com';
 
     if (!this.token) {
-      throw new Error('GeeLark API token is required. Set GEELARK_API_TOKEN environment variable.');
+      throw new Error('GeeLark API token is required. Set GEELARK_TOKEN (or GEELARK_API_TOKEN) environment variable.');
     }
   }
 
@@ -49,6 +50,8 @@ export class GeeLarkClient {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.token}`,
+        // GeeLark requires a v4 UUID traceId on every OpenAPI request.
+        traceId: randomUUID().toUpperCase(),
       },
       body: JSON.stringify(body),
     });
@@ -227,14 +230,38 @@ export class GeeLarkClient {
   }
 
   /**
-   * Install an app on multiple phones
-   * POST /open/v1/app/install
+   * Install an app on multiple phones.
+   *
+   * GeeLark's `/open/v1/app/install` accepts one `envId` per call. The batch
+   * endpoint (`/open/v1/app/operation/batch`, action 4) requires groupIds,
+   * which this helper does not receive, so install sequentially and report
+   * the first failure. Partial installs are recorded in the message.
    */
   async installAppOnPhones(envIds: string[], appVersionId: string): Promise<GeeLarkResponse<null>> {
-    return this.request<null>('/open/v1/app/install', {
-      envIds,
-      appVersionId,
-    });
+    if (envIds.length === 0) {
+      return { code: 0, msg: 'success', data: null };
+    }
+
+    let firstFailure: GeeLarkResponse<null> | null = null;
+    let installed = 0;
+    for (const envId of envIds) {
+      const result = await this.installApp(envId, appVersionId);
+      if (result.code === 0) {
+        installed += 1;
+      } else if (!firstFailure) {
+        firstFailure = result;
+      }
+    }
+
+    if (firstFailure) {
+      return {
+        code: firstFailure.code,
+        msg: `${firstFailure.msg} (${installed}/${envIds.length} installed)`,
+        data: null,
+      };
+    }
+
+    return { code: 0, msg: `success (${installed}/${envIds.length} installed)`, data: null };
   }
 
   /**
@@ -689,6 +716,7 @@ export class GeeLarkClient {
    * @param options.name - Task name (up to 128 chars)
    * @param options.remark - Remarks (up to 200 chars)
    * @param options.scheduleAt - Scheduled timestamp (defaults to now)
+   * @param options.duration - Duration in minutes (1-9999, defaults to 10); required by current API
    */
   async redditWarmup(
     envId: string,
@@ -697,11 +725,17 @@ export class GeeLarkClient {
       name?: string;
       remark?: string;
       scheduleAt?: number;
+      duration?: number;
     } = {}
   ): Promise<GeeLarkResponse<TaskCreateData>> {
+    const duration = options.duration ?? 10;
+    if (!Number.isInteger(duration) || duration < 1 || duration > 9999) {
+      throw new Error('Reddit warmup duration must be an integer between 1 and 9999 minutes.');
+    }
     const body: Record<string, unknown> = {
       id: envId,
       scheduleAt: options.scheduleAt ?? Math.floor(Date.now() / 1000),
+      duration,
     };
     if (options.keyword) body.keyword = options.keyword;
     if (options.name) body.name = options.name;

@@ -50,7 +50,12 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      apps: result.data.apps,
+      // Keep the API response key `apps` for existing clients; GeeLark's
+      // /open/v1/app/list payload calls the array `items`.
+      apps: result.data.items ?? [],
+      total: result.data.total,
+      page: result.data.page,
+      pageSize: result.data.pageSize,
     });
   } catch (error) {
     console.error('Get installed apps error:', error);
