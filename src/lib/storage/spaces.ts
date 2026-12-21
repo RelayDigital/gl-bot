@@ -2,24 +2,36 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand }
 
 // DigitalOcean Spaces configuration
 const SPACES_CONFIG = {
-  bucket: 'glbot-media-public',
-  region: 'nyc3',
-  endpoint: 'https://nyc3.digitaloceanspaces.com',
-  publicUrl: 'https://glbot-media-public.nyc3.digitaloceanspaces.com',
-  accessKeyId: 'DO00DY96XYPHKG344UVA',
-  secretAccessKey: '+ST+vk32ZdYL4lLp8PMpybg9Bkam2r8kkXaJAfA50K0',
+  bucket: process.env.DIGITALOCEAN_SPACES_BUCKET || 'glbot-media-public',
+  region: process.env.DIGITALOCEAN_SPACES_REGION || 'nyc3',
+  endpoint: process.env.DIGITALOCEAN_SPACES_ENDPOINT || 'https://nyc3.digitaloceanspaces.com',
+  publicUrl: process.env.DIGITALOCEAN_SPACES_PUBLIC_URL || 'https://glbot-media-public.nyc3.digitaloceanspaces.com',
+  accessKeyId: process.env.DIGITALOCEAN_SPACES_ACCESS_KEY_ID || '',
+  secretAccessKey: process.env.DIGITALOCEAN_SPACES_SECRET_ACCESS_KEY || '',
 };
 
-// Create S3 client for DigitalOcean Spaces
-const s3Client = new S3Client({
-  endpoint: SPACES_CONFIG.endpoint,
-  region: SPACES_CONFIG.region,
-  credentials: {
-    accessKeyId: SPACES_CONFIG.accessKeyId,
-    secretAccessKey: SPACES_CONFIG.secretAccessKey,
-  },
-  forcePathStyle: false,
-});
+// Create the S3 client lazily so builds without storage credentials still succeed.
+let s3Client: S3Client | null = null;
+
+function getS3Client(): S3Client {
+  if (!s3Client) {
+    if (!SPACES_CONFIG.accessKeyId || !SPACES_CONFIG.secretAccessKey) {
+      throw new Error(
+        'DigitalOcean Spaces credentials are not configured. Set DIGITALOCEAN_SPACES_ACCESS_KEY_ID and DIGITALOCEAN_SPACES_SECRET_ACCESS_KEY.'
+      );
+    }
+    s3Client = new S3Client({
+      endpoint: SPACES_CONFIG.endpoint,
+      region: SPACES_CONFIG.region,
+      credentials: {
+        accessKeyId: SPACES_CONFIG.accessKeyId,
+        secretAccessKey: SPACES_CONFIG.secretAccessKey,
+      },
+      forcePathStyle: false,
+    });
+  }
+  return s3Client;
+}
 
 /**
  * Upload a file to DigitalOcean Spaces
@@ -41,7 +53,7 @@ export async function uploadToSpaces(
     ACL: 'public-read', // Make file publicly accessible
   });
 
-  await s3Client.send(command);
+  await getS3Client().send(command);
 
   // Return the public URL
   return `${SPACES_CONFIG.publicUrl}/${key}`;
@@ -102,7 +114,7 @@ export async function deleteFromSpaces(key: string): Promise<void> {
     Key: key,
   });
 
-  await s3Client.send(command);
+  await getS3Client().send(command);
 }
 
 /**
@@ -124,7 +136,7 @@ export async function deleteMultipleFromSpaces(keys: string[]): Promise<void> {
       },
     });
 
-    await s3Client.send(command);
+    await getS3Client().send(command);
   }
 }
 

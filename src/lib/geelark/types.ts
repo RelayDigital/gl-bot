@@ -73,13 +73,21 @@ export interface InstalledApp {
   appVersionId: string;
   packageName: string;
   appName: string;
+  appIcon?: string;
+  installStatus?: number;
+  installTime?: string;
+  versionCode?: string;
+  versionName?: string;
 }
 
 /**
- * Installed apps response data
+ * Installed apps response data (POST /open/v1/app/list)
  */
 export interface InstalledAppsData {
-  apps: InstalledApp[];
+  items: InstalledApp[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /**
