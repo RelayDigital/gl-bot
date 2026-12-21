@@ -3,12 +3,18 @@
 Next.js dashboard for GeeLark cloud-phone automation, with a local MCP setup for
 Claude Code / Codex in `docs/GEELARK_MCP_SETUP.md`.
 
-> **Security notice (2026-12-20):** an earlier commit on `main` contains a
-> DigitalOcean Spaces access key and secret in `src/lib/storage/spaces.ts`.
-> Removing them from this branch does **not** remove them from git history or
-> from any forks/clones. **Rotate that key pair now**; treat it as compromised
-> until rotated. The current code reads credentials only from environment
-> variables. Do not paste real credentials into issues, logs, or chat.
+> **Security notice (updated 2026-12-21):** an earlier commit on `main`
+> (`a50c51e` and history before PR #2) contains a DigitalOcean Spaces access
+> key and secret in `src/lib/storage/spaces.ts`. PR #2 removed them from the
+> working tree, but git history and any forks/clones still contain them.
+> **Rotate that key pair now**; treat it as compromised until rotated. The
+> current code reads credentials only from environment variables. Do not paste
+> real credentials into issues, logs, or chat.
+>
+> The live deployment at `https://gl.relaydigital.agency/` is gated by
+> Cloudflare Access (service token for agents/curl; unauthenticated
+> `/api/health` only). `POST /api/uploads/cleanup` additionally requires
+> `GLBOT_CLEANUP_TOKEN`. See [docs/AUTH.md](docs/AUTH.md).
 
 ## Status
 
